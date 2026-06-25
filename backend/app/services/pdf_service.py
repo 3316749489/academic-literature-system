@@ -34,8 +34,15 @@ async def process_pdf(file: UploadFile) -> LiteratureResponse:
     )
     await db.commit()
 
+    literature_id = cursor.lastrowid
+
+    # Index chunks into LanceDB (background, don't block response)
+    import asyncio
+    from app.services.rag_service import index_literature_chunks
+    asyncio.create_task(index_literature_chunks(literature_id, markdown_content))
+
     return LiteratureResponse(
-        id=cursor.lastrowid,
+        id=literature_id,
         title=title or file.filename,
         authors=authors,
         year=year,

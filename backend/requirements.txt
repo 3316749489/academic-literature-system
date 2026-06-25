@@ -10,9 +10,9 @@ pymupdf==1.25.*
 llama-index-core>=0.12.0
 llama-index-vector-stores-lancedb>=0.3.0
 lancedb>=0.17.0
-llama-index-embeddings-openai>=0.3.0
-llama-index-llms-openai>=0.3.0
-llama-index-readers-file>=0.3.0
+
+# Local Embedding
+sentence-transformers>=3.0.0
 
 # LLM Client (OpenAI-compatible)
 openai==1.*

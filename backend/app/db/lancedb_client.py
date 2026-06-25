@@ -24,7 +24,7 @@ def get_collection(name: str = "literature_chunks"):
             pa.field("text", pa.string()),
             pa.field("page", pa.int32()),
             pa.field("section_title", pa.string()),
-            pa.field("vector", pa.list_(pa.float32(), 1536)),
+            pa.field("vector", pa.list_(pa.float32(), 512)),
         ])
         _collection = db.create_table(name, schema=schema)
     else:
