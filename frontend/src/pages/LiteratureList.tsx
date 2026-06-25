@@ -15,6 +15,7 @@ export default function LiteratureList() {
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<SearchPaper[]>([]);
+  const [searchQueryUsed, setSearchQueryUsed] = useState("");
   const [discipline, setDiscipline] = useState("all");
   const [importingId, setImportingId] = useState<string | null>(null);
 
@@ -29,6 +30,7 @@ export default function LiteratureList() {
     try {
       const res = await searchApi.search(query.trim(), discipline);
       setSearchResults(res.results);
+      setSearchQueryUsed(res.search_query);
       if (res.results.length === 0) message.info("未找到相关文献");
     } catch {
       message.error("搜索失败，请检查网络连接");
@@ -103,7 +105,14 @@ export default function LiteratureList() {
       {/* Search results */}
       {searchResults.length > 0 && (
         <div style={{ marginBottom: 24 }}>
-          <Typography.Title level={5}>搜索结果 ({searchResults.length})</Typography.Title>
+          <Typography.Title level={5}>
+            搜索结果 ({searchResults.length})
+            {searchQueryUsed && searchQueryUsed !== query && (
+              <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400, marginLeft: 8 }}>
+                (英文检索: {searchQueryUsed})
+              </Typography.Text>
+            )}
+          </Typography.Title>
           <List
             dataSource={searchResults}
             renderItem={(paper: SearchPaper) => {

@@ -80,6 +80,7 @@ export interface SearchPaper {
 
 export interface SearchResult {
   query: string;
+  search_query: string;
   total: number;
   results: SearchPaper[];
 }

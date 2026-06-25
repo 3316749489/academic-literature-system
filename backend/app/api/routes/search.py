@@ -19,6 +19,39 @@ class ImportRequest(BaseModel):
     open_access_url: str | None = None
 
 
+def _has_cjk(text: str) -> bool:
+    for ch in text:
+        cp = ord(ch)
+        if (
+            0x4E00 <= cp <= 0x9FFF
+            or 0x3400 <= cp <= 0x4DBF
+            or 0x3040 <= cp <= 0x30FF
+            or 0xAC00 <= cp <= 0xD7AF
+        ):
+            return True
+    return False
+
+
+async def _translate_to_english(query: str) -> str:
+    """Translate a non-English query to English using the configured LLM."""
+    from openai import AsyncOpenAI
+    from app.services.rag_service import get_llm_config
+
+    config = await get_llm_config()
+    client = AsyncOpenAI(api_key=config["llm_api_key"], base_url=config["llm_api_base"])
+    resp = await client.chat.completions.create(
+        model=config["llm_model"],
+        messages=[
+            {"role": "system", "content": "Translate the user query to English for academic paper search. Output only the translated English text, nothing else."},
+            {"role": "user", "content": query},
+        ],
+        temperature=0.1,
+        max_tokens=200,
+    )
+    translated = resp.choices[0].message.content.strip()
+    return translated
+
+
 @router.get("/")
 async def search(
     q: str = Query(..., min_length=2, description="搜索关键词"),
@@ -31,7 +64,14 @@ async def search(
     ):
         raise HTTPException(400, "不支持的学科过滤")
 
-    results = await search_all(q, discipline, max_results)
+    search_query = q
+    if _has_cjk(q):
+        try:
+            search_query = await _translate_to_english(q)
+        except Exception:
+            search_query = q  # fall back to original if translation fails
+
+    results = await search_all(search_query, discipline, max_results)
 
     db = await get_db()
     imported_ids = set()
@@ -49,6 +89,7 @@ async def search(
 
     return {
         "query": q,
+        "search_query": search_query,
         "total": len(results),
         "results": [
             {
