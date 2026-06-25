@@ -3,13 +3,55 @@ from app.db.sqlite import get_db
 from app.core.config import settings
 
 _embed_model = None
+_cached_config: dict | None = None
+_cached_embed_model_name: str | None = None
+
+
+def clear_config_cache():
+    global _cached_config
+    _cached_config = None
+
+
+async def get_llm_config() -> dict:
+    global _cached_config
+    if _cached_config is not None:
+        return _cached_config
+    db = await get_db()
+    keys = ["llm_api_base", "llm_api_key", "llm_model", "embedding_model"]
+    defaults = {
+        "llm_api_base": settings.llm_api_base,
+        "llm_api_key": settings.llm_api_key,
+        "llm_model": settings.llm_model,
+        "embedding_model": settings.embedding_model,
+    }
+    config = {}
+    for key in keys:
+        cursor = await db.execute("SELECT value FROM app_config WHERE key = ?", (key,))
+        row = await cursor.fetchone()
+        config[key] = row["value"] if row else defaults[key]
+    _cached_config = config
+    return config
 
 
 def _get_embed_model():
-    global _embed_model
-    if _embed_model is None:
+    global _embed_model, _cached_embed_model_name
+    # Use synchronous fallback for model loading (can't await in sync context)
+    import asyncio
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+
+    # Use default from settings for embedding model name
+    model_name = settings.embedding_model
+    if _cached_config and "embedding_model" in _cached_config:
+        model_name = _cached_config["embedding_model"]
+
+    if _embed_model is None or _cached_embed_model_name != model_name:
         from sentence_transformers import SentenceTransformer
-        _embed_model = SentenceTransformer(settings.embedding_model)
+        _embed_model = SentenceTransformer(model_name)
+        _cached_embed_model_name = model_name
     return _embed_model
 
 
@@ -119,9 +161,10 @@ async def _search_relevant_chunks(question: str, literature_ids: list[int] | Non
 async def _generate_answer(question: str, context: str, sources: list[dict]) -> str:
     from openai import AsyncOpenAI
 
+    config = await get_llm_config()
     client = AsyncOpenAI(
-        base_url=settings.llm_api_base,
-        api_key=settings.llm_api_key,
+        base_url=config["llm_api_base"],
+        api_key=config["llm_api_key"],
     )
 
     source_text = "\n".join(
@@ -134,7 +177,7 @@ async def _generate_answer(question: str, context: str, sources: list[dict]) -> 
 - 不要使用预训练知识补充回答。"""
 
     response = await client.chat.completions.create(
-        model=settings.llm_model,
+        model=config["llm_model"],
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"相关片段：\n{source_text}\n\n文献全文：\n{context[:12000]}\n\n问题：{question}"},

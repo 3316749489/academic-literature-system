@@ -60,6 +60,11 @@ async def init_sqlite():
             FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS app_config (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_literature_doi ON literature(doi);
         CREATE INDEX IF NOT EXISTS idx_literature_year ON literature(year);
         CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id);

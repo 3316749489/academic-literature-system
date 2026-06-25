@@ -63,4 +63,32 @@ export const ragApi = {
     client.post<RagResponse>("/rag/query", data).then((r) => r.data),
 };
 
+export interface SearchPaper {
+  title: string;
+  authors: string[];
+  year?: number;
+  doi?: string;
+  arxiv_id?: string;
+  abstract?: string;
+  journal?: string;
+  source: string;
+  citation_count: number;
+  open_access_url?: string;
+  tldr?: string;
+  imported: boolean;
+}
+
+export interface SearchResult {
+  query: string;
+  total: number;
+  results: SearchPaper[];
+}
+
+export const searchApi = {
+  search: (q: string, discipline = "all") =>
+    client.get<SearchResult>("/search/", { params: { q, discipline } }).then((r) => r.data),
+  importPaper: (paper: SearchPaper) =>
+    client.post<{ id: number; title: string }>("/search/import", paper).then((r) => r.data),
+};
+
 export default client;

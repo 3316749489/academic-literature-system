@@ -24,6 +24,7 @@ class LiteratureResponse(BaseModel):
     journal: str | None = None
     source: str | None = None
     file_path: str | None = None
+    markdown_content: str | None = None
     created_at: datetime | None = None
 
 

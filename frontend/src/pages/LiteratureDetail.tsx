@@ -15,7 +15,8 @@ import {
 } from "antd";
 import { SendOutlined, PlusOutlined } from "@ant-design/icons";
 import ReactMarkdown from "react-markdown";
-import { literatureApi, ragApi, Message } from "../api/client";
+import { literatureApi, ragApi } from "../api/client";
+import type { Message } from "../api/client";
 import { useStore } from "../stores/useStore";
 
 export default function LiteratureDetail() {
@@ -62,26 +63,31 @@ export default function LiteratureDetail() {
     });
     setConversation(conv.id);
     setLocalMessages([]);
+    return conv.id; // return ID to avoid stale-state race
   };
 
   const sendQuestion = async () => {
     if (!question.trim() || sending) return;
-    if (!currentConversationId) {
-      await startNewChat();
-    }
     setSending(true);
+
+    // Use local variable to avoid stale closure over currentConversationId
+    let convId = currentConversationId;
+    if (!convId) {
+      convId = await startNewChat();
+    }
+
     const q = question;
     setQuestion("");
 
     // Optimistic user message
     setLocalMessages((prev) => [
       ...prev,
-      { id: 0, conversation_id: currentConversationId!, role: "user", content: q },
+      { id: 0, conversation_id: convId!, role: "user", content: q },
     ]);
 
     try {
-      const res = await ragApi.query({
-        conversation_id: currentConversationId!,
+      await ragApi.query({
+        conversation_id: convId!,
         question: q,
         literature_ids: id ? [Number(id)] : undefined,
       });
@@ -121,7 +127,7 @@ export default function LiteratureDetail() {
         </div>
         <Card title="文献内容">
           <ReactMarkdown>
-            {literature.abstract || "暂无解析内容"}
+            {literature.markdown_content || literature.abstract || "暂无解析内容"}
           </ReactMarkdown>
         </Card>
       </Layout.Content>
