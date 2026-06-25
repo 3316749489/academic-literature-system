@@ -1,0 +1,33 @@
+# Web Framework
+fastapi==0.115.*
+uvicorn[standard]==0.34.*
+
+# PDF Parsing
+docling==2.*
+pymupdf==1.25.*
+
+# RAG & Vector
+llama-index-core>=0.12.0
+llama-index-vector-stores-lancedb>=0.3.0
+lancedb>=0.17.0
+llama-index-embeddings-openai>=0.3.0
+llama-index-llms-openai>=0.3.0
+llama-index-readers-file>=0.3.0
+
+# LLM Client (OpenAI-compatible)
+openai==1.*
+httpx>=0.28.0
+
+# Database
+aiosqlite==0.20.*
+
+# Fuzzy Matching
+rapidfuzz==3.*
+
+# Graph
+networkx==3.*
+
+# Utilities
+pydantic==2.*
+pydantic-settings==2.*
+python-multipart==0.0.*
